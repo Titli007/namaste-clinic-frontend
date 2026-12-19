@@ -145,7 +145,12 @@ export function useClinicCall() {
       // Live captions from the voice assistant (both sides of the conversation)
       room.registerTextStreamHandler("lk.transcription", async (reader, sender) => {
         const segmentId = reader.info.attributes?.["lk.segment_id"] ?? reader.info.id;
-        const role = sender.identity === room.localParticipant.identity ? "patient" : "assistant";
+        // A transcript is the patient's if they sent it, or if it transcribes their own mic track
+        const transcribedTrackId = reader.info.attributes?.["lk.transcribed_track_id"];
+        const isPatient =
+          sender.identity === room.localParticipant.identity ||
+          (!!transcribedTrackId && room.localParticipant.trackPublications.has(transcribedTrackId));
+        const role = isPatient ? "patient" : "assistant";
         let text = "";
         for await (const chunk of reader) {
           text += chunk;
